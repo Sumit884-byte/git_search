@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub Keyword Search</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="page">
+        <header class="page-header">
+            <h1 class="site-title">Repo Radar</h1>
+            <p class="site-subtitle">Search GitHub stars with a shadcn-inspired command palette. Type natural language; we take care of the keywords.</p>
+        </header>
+
+        <section class="search-card">
+            <div class="search-stack" role="search">
+                <label class="search-label" for="searchInput">Search GitHub</label>
+                <div class="search-field" data-state="idle">
+                    <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5.5 11a5.5 5.5 0 1 1 10.938 1.517l3.773 3.772a.75.75 0 0 1-1.06 1.06l-3.772-3.773A5.5 5.5 0 0 1 5.5 11zm5.5-4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" fill="currentColor"/>
+                    </svg>
+                    <input type="search" id="searchInput" placeholder="Search GitHub for tools, APIs, frameworks..." autocomplete="off" spellcheck="false">
+                    <span class="search-shortcut" aria-hidden="true">
+                        <kbd class="key">Ctrl</kbd>
+                        <kbd class="key">K</kbd>
+                    </span>
+                </div>
+                <div class="token-field">
+                    <label class="token-label" for="tokenInput">Optional token</label>
+                    <div class="token-input-wrapper">
+                        <input type="password" id="tokenInput" placeholder="ghp_your_personal_access_token" autocomplete="off" spellcheck="false">
+                        <button type="button" id="tokenToggle" aria-label="Show token" class="token-toggle">Show</button>
+                        <button type="button" id="tokenSave" class="token-save">Save</button>
+                        <button type="button" id="tokenClear" class="token-clear" title="Remove stored token">Clear</button>
+                    </div>
+                    <p class="token-hint">Stored locally in <code>localStorage</code> only. Helps avoid rate limits.<span class="token-status" aria-live="polite"></span></p>
+                </div>
+                <p class="search-description">Describe what you are looking for — e.g. <strong>local LLM desktop tool with RAG UI</strong>. We split it into keywords, query GitHub, and highlight every match. Use the optional token field to add a personal access token and dodge rate limits.</p>
+                <div class="search-options">
+                    <label class="toggle-option">
+                        <input type="checkbox" id="prioritizeNewToggle">
+                        <span>Prioritize newer repositories</span>
+                    </label>
+                </div>
+            </div>
+            <div id="searchResults" class="search-results" role="list" aria-live="polite"></div>
+        </section>
+        <footer class="page-footer">
+            <p class="footer-copy">Created by <strong>Sumit Mishra</strong></p>
+        </footer>
+    </main>
+    <script src="script.js"></script>
+</body>
+</html>
