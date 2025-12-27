@@ -16,23 +16,28 @@
 <body>
     <main class="page">
         <header class="page-header">
-            <div class="title-row">
-                <h1 class="site-title">Repo Radar</h1>
-                <span class="created-by">by <a href="https://x.com/Sumitgdrq" target="_blank"
-                        rel="noopener noreferrer">Sumit Mishra</a></span>
+            <div class="header-main">
+                <div class="title-row">
+                    <h1 class="site-title">Repo Radar</h1>
+                    <span class="created-by">by <a href="https://x.com/Sumitgdrq" target="_blank"
+                            rel="noopener noreferrer">Sumit Mishra</a></span>
+                </div>
+                <div class="header-actions">
+                    <button id="settingsToggle" class="settings-btn" aria-label="Settings" title="Toggle Settings">
+                        <i data-lucide="settings"></i>
+                    </button>
+                    <button id="themeToggle" class="theme-toggle" aria-label="Toggle dark mode"
+                        title="Toggle dark mode">
+                        <i data-lucide="moon" class="icon-moon"></i>
+                        <i data-lucide="sun" class="icon-sun"></i>
+                    </button>
+                </div>
             </div>
             <p class="site-subtitle">Semantic + Keyword matching for GitHub repositories + auto stars and forks based
                 sortings.You can even sort based on recency and tech stack</p>
-            <button id="themeToggle" class="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
-                <i data-lucide="moon" class="icon-moon"></i>
-                <i data-lucide="sun" class="icon-sun"></i>
-            </button>
         </header>
 
         <section class="search-card">
-            <button id="settingsToggle" class="settings-btn" aria-label="Settings" title="Toggle Settings">
-                <i data-lucide="settings"></i>
-            </button>
             <div class="search-stack" role="search">
                 <div class="search-field" data-state="idle">
                     <i data-lucide="search" class="search-icon"></i>
