@@ -73,19 +73,21 @@
                     </p>
                     <div class="search-options" style="margin-top: 1.5rem; display: grid; gap: 0.75rem;">
                         <label class="toggle-option">
-                            <input type="checkbox" id="prioritizeNewToggle">
                             <div class="toggle-text">
                                 <span class="toggle-title">Prioritize New</span>
                                 <span class="toggle-description">Show recently updated repositories first</span>
                             </div>
+                            <input type="checkbox" id="prioritizeNewToggle">
                         </label>
-                        <label class="toggle-option vector-toggle">
-                            <input type="checkbox" id="vectorSearchToggle">
+                        <label class="toggle-option">
                             <div class="toggle-text">
                                 <span class="toggle-title">🧠 Semantic Vector Search</span>
                                 <span class="toggle-description">Search using meaning, not just keywords</span>
                             </div>
-                            <span class="vector-status" id="vectorStatus"></span>
+                            <div class="vector-toggle-controls">
+                                <span class="vector-status" id="vectorStatus"></span>
+                                <input type="checkbox" id="vectorSearchToggle">
+                            </div>
                         </label>
                     </div>
 
@@ -93,11 +95,11 @@
                         style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
                         <div class="filter-header" style="margin-bottom: 1rem;">
                             <label class="toggle-option">
-                                <input type="checkbox" id="techStackToggle">
                                 <div class="toggle-text">
                                     <span class="toggle-title">Filter by Tech Stack</span>
                                     <span class="toggle-description">Only show results matching your stack</span>
                                 </div>
+                                <input type="checkbox" id="techStackToggle">
                             </label>
                         </div>
 

@@ -527,15 +527,17 @@ body {
 
 /* Shadcn-like Switch/Toggle */
 .toggle-option {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
   font-size: 0.875rem;
   color: var(--muted-foreground);
   font-weight: 500;
   cursor: pointer;
   user-select: none;
-  padding: 0.5rem 0;
+  padding: 0.75rem 0;
+  width: 100%;
 }
 
 .toggle-option input[type="checkbox"] {
@@ -548,6 +550,9 @@ body {
   cursor: pointer;
   transition: background-color 0.2s;
   border: 1px solid var(--border);
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+  /* Align with first line of text */
 }
 
 .toggle-option input[type="checkbox"]:checked {
@@ -581,29 +586,31 @@ body {
   outline-offset: 2px;
 }
 
-
-/* Vector Search Toggle Styles */
 .toggle-text {
   display: flex;
   flex-direction: column;
+  flex: 1;
 }
 
 .toggle-title {
   color: var(--foreground);
   font-weight: 500;
   font-size: 0.875rem;
+  line-height: 1.25rem;
 }
 
 .toggle-description {
   color: var(--muted-foreground);
   font-size: 0.75rem;
   font-weight: 400;
+  line-height: 1.25rem;
 }
 
-.vector-toggle {
+.vector-toggle-controls {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 0.75rem;
+  flex-shrink: 0;
 }
 
 .vector-status {
