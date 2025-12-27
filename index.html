@@ -88,8 +88,16 @@
                                 style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 4px;"></i>
                             Tech Stack / Language
                         </label>
-                        <input type="text" id="languageFilter" class="language-input"
-                            placeholder="e.g. React, Python, Go..." autocomplete="off">
+                        <div class="filter-controls">
+                            <label class="toggle-option">
+                                <input type="checkbox" id="techStackToggle">
+                                <span>Filter by Tech Stack</span>
+                            </label>
+                        </div>
+                        <div id="techStackInputContainer" style="display: none; margin-top: 0.5rem;">
+                            <input type="text" id="languageFilter" class="language-input"
+                                placeholder="e.g. React, Python, Go..." autocomplete="off">
+                        </div>
                     </div>
                 </div>
             </div>

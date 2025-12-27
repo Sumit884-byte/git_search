@@ -14,6 +14,8 @@ const vectorSearchToggle = document.getElementById('vectorSearchToggle');
 const vectorStatus = document.getElementById('vectorStatus');
 const matchCounter = document.getElementById('matchCounter');
 const languageFilter = document.getElementById('languageFilter');
+const techStackToggle = document.getElementById('techStackToggle');
+const techStackInputContainer = document.getElementById('techStackInputContainer');
 
 
 
@@ -584,6 +586,7 @@ const renderResults = (results, keywords) => {
                     ${similarityBadge}
                     <span class="result-chip result-chip--stars" title="Star count">★ ${repo.stars.toLocaleString()}</span>
                     <span class="result-chip result-chip--forks" title="Fork count">⑁ ${repo.forks.toLocaleString()} forks</span>
+                    ${repo.language ? `<span class="result-chip result-chip--language" title="Primary Language">💻 ${escapeHtml(repo.language)}</span>` : ''}
                     ${repo.createdAt ? `<span class="result-chip result-chip--created" title="Created on">Created ${formatDate(repo.createdAt)}</span>` : ''}
                     <span class="result-chip" title="Unique keyword matches">${repo.uniqueMatches} unique keyword${repo.uniqueMatches === 1 ? '' : 's'}</span>
                 </div>
@@ -628,6 +631,7 @@ const scoreRepository = (repo, keywords) => {
         description: repo.description,
         uniqueMatches,
         matches,
+        language: repo.language,
         createdAt: Number.isNaN(createdAtRaw) ? 0 : createdAtRaw,
         updatedAt: Number.isNaN(updatedAtRaw) ? 0 : updatedAtRaw,
     };
@@ -799,7 +803,8 @@ const runSearch = async () => {
     const rawQuery = searchInput.value.trim();
     const keywords = extractKeywords(rawQuery);
     const prioritizeNew = Boolean(prioritizeNewToggle && prioritizeNewToggle.checked);
-    const language = languageFilter ? languageFilter.value : '';
+    const techStackEnabled = Boolean(techStackToggle && techStackToggle.checked);
+    const language = (techStackEnabled && languageFilter) ? languageFilter.value : '';
 
     if (!rawQuery) {
         setSearchState('idle');
@@ -948,25 +953,50 @@ if (searchInput && searchResults) {
         });
     }
 
-    if (languageFilter) {
-        // Load saved tech stack preference (migrate from old languageFilter key if needed)
+    // Initialize filter logic
+    if (techStackToggle && languageFilter && techStackInputContainer) {
+        // Load toggle state
+        const savedToggle = localStorage.getItem('techStackEnabled');
+        if (savedToggle === 'true') {
+            techStackToggle.checked = true;
+            techStackInputContainer.style.display = 'block';
+        } else {
+            techStackToggle.checked = false;
+            techStackInputContainer.style.display = 'none';
+        }
+
+        // Load saved tech stack text
         const savedStack = localStorage.getItem('techStack') || localStorage.getItem('languageFilter');
         if (savedStack) {
             languageFilter.value = savedStack;
         }
 
+        // Toggle listener
+        techStackToggle.addEventListener('change', () => {
+            const isChecked = techStackToggle.checked;
+            localStorage.setItem('techStackEnabled', isChecked);
+            techStackInputContainer.style.display = isChecked ? 'block' : 'none';
+            // Focus input if enabled
+            if (isChecked) {
+                languageFilter.focus();
+            }
+            triggerSearch(true);
+        });
+
+        // Input listeners
         const handleUpdate = () => {
             localStorage.setItem('techStack', languageFilter.value);
-            // Clear old key if exists
-            localStorage.removeItem('languageFilter');
-            triggerSearch(true);
+            localStorage.removeItem('languageFilter'); // Cleanup migration
+            if (techStackToggle.checked) {
+                triggerSearch(true);
+            }
         };
 
         languageFilter.addEventListener('change', handleUpdate);
         languageFilter.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                languageFilter.blur(); // Trigger change
+                languageFilter.blur();
             }
         });
     }
