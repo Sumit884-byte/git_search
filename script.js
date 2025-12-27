@@ -549,6 +549,59 @@ const renderErrorState = (message, retryLabel = 'Retry search') => {
     }
 };
 
+const getLanguageIcon = (language) => {
+    if (!language) return '💻';
+    const lang = language.toLowerCase();
+    const iconMap = {
+        'javascript': 'javascript',
+        'js': 'javascript',
+        'typescript': 'typescript',
+        'ts': 'typescript',
+        'python': 'python',
+        'java': 'java',
+        'go': 'go',
+        'golang': 'go',
+        'rust': 'rust',
+        'c++': 'cplusplus',
+        'cpp': 'cplusplus',
+        'c#': 'csharp',
+        'cs': 'csharp',
+        'c': 'c',
+        'ruby': 'ruby',
+        'php': 'php',
+        'swift': 'swift',
+        'kotlin': 'kotlin',
+        'dart': 'dart',
+        'shell': 'bash',
+        'bash': 'bash',
+        'html': 'html5',
+        'css': 'css3',
+        'scala': 'scala',
+        'elixir': 'elixir',
+        'haskell': 'haskell',
+        'lua': 'lua',
+        'perl': 'perl',
+        'r': 'r',
+        'vue': 'vuedotjs',
+        'react': 'react',
+        'svelte': 'svelte',
+        'angular': 'angular',
+        'docker': 'docker',
+        'kubernetes': 'kubernetes',
+        'node': 'nodedotjs',
+        'nodejs': 'nodedotjs',
+        'nextjs': 'nextdotjs',
+        'vite': 'vite',
+        'tailwind': 'tailwindcss',
+    };
+
+    const slug = iconMap[lang];
+    if (slug) {
+        return `<img src="https://cdn.simpleicons.org/${slug}/000000" class="lang-icon light-mode-icon" alt="${language}"><img src="https://cdn.simpleicons.org/${slug}/ffffff" class="lang-icon dark-mode-icon" alt="${language}">`;
+    }
+    return '💻';
+};
+
 const renderResults = (results, keywords) => {
     if (!results.length) {
         renderEmptyState('No repositories matched those keywords. Try adding more detail.');
@@ -569,13 +622,13 @@ const renderResults = (results, keywords) => {
         if (repo.semanticScore && repo.semanticScore > 0) {
             const percentage = Math.round(repo.semanticScore * 100);
             let similarityClass = 'result-chip--similarity';
-            if (percentage >= 60) {
-                similarityClass += ' high';
-            } else if (percentage >= 40) {
-                similarityClass += ' medium';
-            }
+            if (percentage >= 60) similarityClass += ' high';
+            else if (percentage >= 40) similarityClass += ' medium';
             similarityBadge = `<span class="result-chip ${similarityClass}" title="Semantic similarity score">🧠 ${percentage}% match</span>`;
         }
+
+        const langIcon = getLanguageIcon(repo.language);
+        const displayIcon = langIcon.includes('<img') ? langIcon : `<span style="font-size:1.1em">${langIcon}</span>`;
 
         listItem.innerHTML = `
             <div class="result-row">
@@ -586,7 +639,7 @@ const renderResults = (results, keywords) => {
                     ${similarityBadge}
                     <span class="result-chip result-chip--stars" title="Star count">★ ${repo.stars.toLocaleString()}</span>
                     <span class="result-chip result-chip--forks" title="Fork count">⑁ ${repo.forks.toLocaleString()} forks</span>
-                    ${repo.language ? `<span class="result-chip result-chip--language" title="Primary Language">💻 ${escapeHtml(repo.language)}</span>` : ''}
+                    <span class="result-chip result-chip--language" title="Primary Language">${displayIcon} ${escapeHtml(repo.language || 'Code')}</span>
                     ${repo.createdAt ? `<span class="result-chip result-chip--created" title="Created on">Created ${formatDate(repo.createdAt)}</span>` : ''}
                     <span class="result-chip" title="Unique keyword matches">${repo.uniqueMatches} unique keyword${repo.uniqueMatches === 1 ? '' : 's'}</span>
                 </div>
@@ -599,7 +652,6 @@ const renderResults = (results, keywords) => {
             ` : ''}
         `;
 
-        // Make entire card clickable
         listItem.addEventListener('click', () => {
             window.open(repo.url, '_blank', 'noopener,noreferrer');
         });
@@ -610,6 +662,7 @@ const renderResults = (results, keywords) => {
     searchResults.innerHTML = '';
     searchResults.appendChild(list);
 };
+
 
 const scoreRepository = (repo, keywords) => {
     const text = `${repo.name ?? ''} ${(repo.description ?? '')} ${(repo.topics ?? []).join(' ')}`.toLowerCase();
@@ -637,51 +690,51 @@ const scoreRepository = (repo, keywords) => {
     };
 };
 
-const sortRepositories = (repositories, prioritizeNew, useVectorSearch = false) => {
+const sortRepositories = (repositories, prioritizeNew, useVectorSearch = false, techStack = '') => {
+    const stackFilter = techStack.toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
+
     return [...repositories].sort((a, b) => {
+        // Strict prioritization for tech stack if filter is active
+        if (stackFilter.length > 0) {
+            const getStackMatchCount = (repo) => {
+                const text = `${repo.language || ''} ${repo.fullName || ''} ${repo.description || ''}`.toLowerCase();
+                return stackFilter.filter(s => text.includes(s)).length;
+            };
+            const aMatches = getStackMatchCount(a);
+            const bMatches = getStackMatchCount(b);
+            if (bMatches !== aMatches) return bMatches - aMatches;
+        }
+
         // If vector search is enabled, prioritize semantic score
         if (useVectorSearch) {
             const aScore = a.semanticScore || 0;
             const bScore = b.semanticScore || 0;
-            // Combine semantic score with keyword matches for ranking
             const aComposite = (aScore * 0.6) + ((a.uniqueMatches / 10) * 0.4);
             const bComposite = (bScore * 0.6) + ((b.uniqueMatches / 10) * 0.4);
-            if (Math.abs(bComposite - aComposite) > 0.05) {
-                return bComposite - aComposite;
-            }
+            if (Math.abs(bComposite - aComposite) > 0.05) return bComposite - aComposite;
         } else {
-            if (b.uniqueMatches !== a.uniqueMatches) {
-                return b.uniqueMatches - a.uniqueMatches;
-            }
+            if (b.uniqueMatches !== a.uniqueMatches) return b.uniqueMatches - a.uniqueMatches;
         }
 
         if (prioritizeNew) {
             const bCreated = b.createdAt || 0;
             const aCreated = a.createdAt || 0;
-            if (bCreated !== aCreated) {
-                return bCreated - aCreated;
-            }
+            if (bCreated !== aCreated) return bCreated - aCreated;
         }
 
-        if (b.forks !== a.forks) {
-            return b.forks - a.forks;
-        }
-
-        if (b.stars !== a.stars) {
-            return b.stars - a.stars;
-        }
+        if (b.forks !== a.forks) return b.forks - a.forks;
+        if (b.stars !== a.stars) return b.stars - a.stars;
 
         if (prioritizeNew) {
             const bUpdated = b.updatedAt || 0;
             const aUpdated = a.updatedAt || 0;
-            if (bUpdated !== aUpdated) {
-                return bUpdated - aUpdated;
-            }
+            if (bUpdated !== aUpdated) return bUpdated - aUpdated;
         }
 
         return 0;
     });
 };
+
 
 const searchGitHubRepositories = async (keywords, signal, prioritizeNew, rawQuery = '', language = '') => {
     let query = keywords.map((kw) => `"${kw}"`).join(' ');
@@ -782,7 +835,7 @@ const searchGitHubRepositories = async (keywords, signal, prioritizeNew, rawQuer
         }
     }
 
-    return sortRepositories(results, prioritizeNew, isVectorSearchEnabled);
+    return sortRepositories(results, prioritizeNew, isVectorSearchEnabled, language);
 };
 
 

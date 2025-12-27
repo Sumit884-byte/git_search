@@ -71,32 +71,45 @@
                         Stored locally in <code>localStorage</code> only. Helps avoid rate limits.
                         <span class="token-status" aria-live="polite"></span>
                     </p>
-                    <div class="search-options" style="margin-top: 1rem;">
+                    <div class="search-options" style="margin-top: 1.5rem; display: grid; gap: 0.75rem;">
                         <label class="toggle-option">
                             <input type="checkbox" id="prioritizeNewToggle">
-                            <span>Prioritize newer repositories</span>
+                            <div class="toggle-text">
+                                <span class="toggle-title">Prioritize New</span>
+                                <span class="toggle-description">Show recently updated repositories first</span>
+                            </div>
                         </label>
                         <label class="toggle-option vector-toggle">
                             <input type="checkbox" id="vectorSearchToggle">
-                            <span>🧠 Semantic Vector Search</span>
+                            <div class="toggle-text">
+                                <span class="toggle-title">🧠 Semantic Vector Search</span>
+                                <span class="toggle-description">Search using meaning, not just keywords</span>
+                            </div>
                             <span class="vector-status" id="vectorStatus"></span>
                         </label>
                     </div>
-                    <div class="language-filter" style="margin-top: 1rem;">
-                        <label class="filter-label" for="languageFilter">
-                            <i data-lucide="layers"
-                                style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 4px;"></i>
-                            Tech Stack / Language
-                        </label>
-                        <div class="filter-controls">
+
+                    <div class="language-filter"
+                        style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
+                        <div class="filter-header" style="margin-bottom: 1rem;">
                             <label class="toggle-option">
                                 <input type="checkbox" id="techStackToggle">
-                                <span>Filter by Tech Stack</span>
+                                <div class="toggle-text">
+                                    <span class="toggle-title">Filter by Tech Stack</span>
+                                    <span class="toggle-description">Only show results matching your stack</span>
+                                </div>
                             </label>
                         </div>
-                        <div id="techStackInputContainer" style="display: none; margin-top: 0.5rem;">
-                            <input type="text" id="languageFilter" class="language-input"
-                                placeholder="e.g. React, Python, Go..." autocomplete="off">
+
+                        <div id="techStackInputContainer" style="display: none;">
+                            <div class="input-group">
+                                <label class="filter-label" for="languageFilter"
+                                    style="margin-bottom: 0.5rem; display: block; font-size: 0.8rem; font-weight: 500; color: var(--muted-foreground);">
+                                    Enter Stack (e.g. React, Python, Go)
+                                </label>
+                                <input type="text" id="languageFilter" class="language-input"
+                                    placeholder="Separated by commas..." autocomplete="off">
+                            </div>
                         </div>
                     </div>
                 </div>
