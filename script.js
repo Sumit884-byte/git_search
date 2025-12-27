@@ -682,9 +682,28 @@ const sortRepositories = (repositories, prioritizeNew, useVectorSearch = false) 
 const searchGitHubRepositories = async (keywords, signal, prioritizeNew, rawQuery = '', language = '') => {
     let query = keywords.map((kw) => `"${kw}"`).join(' ');
 
-    // Add language filter to query if specified
+    // Add tech stack/language filter if specified
     if (language) {
-        query += ` language:${language}`;
+        const stacks = language.split(',').map(s => s.trim().toLowerCase()).filter(s => s.length > 0);
+
+        const knownLanguages = [
+            'javascript', 'typescript', 'python', 'java', 'go', 'rust',
+            'c', 'c++', 'cpp', 'c#', 'csharp', 'ruby', 'php', 'swift',
+            'kotlin', 'dart', 'shell', 'html', 'css', 'scala', 'elixir',
+            'haskell', 'lua', 'perl', 'r', 'julia', 'objective-c', 'visual basic'
+        ];
+
+        stacks.forEach(stack => {
+            if (knownLanguages.includes(stack)) {
+                let langParam = stack;
+                if (stack === 'cpp') langParam = 'c++';
+                if (stack === 'csharp') langParam = 'c#';
+                query += ` language:"${langParam}"`;
+            } else {
+                // If not a known language, filter by topic (e.g. 'react', 'django')
+                query += ` topic:"${stack}"`;
+            }
+        });
     }
 
     const repositories = [];
@@ -930,15 +949,25 @@ if (searchInput && searchResults) {
     }
 
     if (languageFilter) {
-        // Load saved language preference
-        const savedLanguage = localStorage.getItem('languageFilter');
-        if (savedLanguage) {
-            languageFilter.value = savedLanguage;
+        // Load saved tech stack preference (migrate from old languageFilter key if needed)
+        const savedStack = localStorage.getItem('techStack') || localStorage.getItem('languageFilter');
+        if (savedStack) {
+            languageFilter.value = savedStack;
         }
 
-        languageFilter.addEventListener('change', () => {
-            localStorage.setItem('languageFilter', languageFilter.value);
+        const handleUpdate = () => {
+            localStorage.setItem('techStack', languageFilter.value);
+            // Clear old key if exists
+            localStorage.removeItem('languageFilter');
             triggerSearch(true);
+        };
+
+        languageFilter.addEventListener('change', handleUpdate);
+        languageFilter.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                languageFilter.blur(); // Trigger change
+            }
         });
     }
 
