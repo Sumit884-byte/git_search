@@ -48,7 +48,7 @@ When multiple sorting mechanisms are active, Repo Radar follows a strict **Prece
 
 1.  **Tech Stack Priority (Top Level)**: If you've entered a Tech Stack filter (e.g., "React, Go"), repositories matching more of these keywords are strictly prioritized above everything else.
 2.  **Relevance Score**:
-    *   **Vector Search ON**: A composite score is calculated: `(Semantic % * 0.6) + (Keyword Match Count * 0.4)`. To prevent tiny fluctuations from burying high-quality results, we only use this as a tie-breaker if the scores differ by more than **5%**.
+    *   **Vector Search ON**: A composite score is calculated: `(Semantic % * 0.6) + (Keyword Match Count * 0.4)`. To prevent tiny fluctuations from burying high-quality results, we only use this as a tie-breaker if the scores differ by more than **0.1%**.
     *   **Vector Search OFF**: Results are sorted purely by the number of unique keyword matches.
 3.  **Recency (Prioritize New)**: If two repos have similar relevance, the one created more recently moves to the top (if enabled).
 4.  **Popularity Tier**: If there is still a tie, the engine looks at **Forks** first, then **Stars**.

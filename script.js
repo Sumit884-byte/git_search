@@ -707,7 +707,7 @@ const sortRepositories = (repositories, prioritizeNew, useVectorSearch = false, 
             const bScore = b.semanticScore || 0;
             const aComposite = (aScore * 0.6) + ((a.uniqueMatches / 10) * 0.4);
             const bComposite = (bScore * 0.6) + ((b.uniqueMatches / 10) * 0.4);
-            if (Math.abs(bComposite - aComposite) > 0.05) return bComposite - aComposite;
+            if (Math.abs(bComposite - aComposite) > 0.001) return bComposite - aComposite;
         } else {
             if (b.uniqueMatches !== a.uniqueMatches) return b.uniqueMatches - a.uniqueMatches;
         }
