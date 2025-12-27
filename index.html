@@ -22,7 +22,7 @@
                         rel="noopener noreferrer">Sumit Mishra</a></span>
             </div>
             <p class="site-subtitle">Semantic + Keyword matching for GitHub repositories + auto stars and forks based
-                sortings.</p>
+                sortings.You can even sort based on recency</p>
             <button id="themeToggle" class="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
                 <i data-lucide="moon" class="icon-moon"></i>
                 <i data-lucide="sun" class="icon-sun"></i>
@@ -82,6 +82,33 @@
                             <span class="vector-status" id="vectorStatus"></span>
                         </label>
                     </div>
+                    <div class="language-filter" style="margin-top: 1rem;">
+                        <label class="filter-label" for="languageFilter">
+                            <i data-lucide="code-2"
+                                style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 4px;"></i>
+                            Filter by Language (Optional)
+                        </label>
+                        <select id="languageFilter" class="language-select">
+                            <option value="">All Languages</option>
+                            <option value="javascript">JavaScript</option>
+                            <option value="typescript">TypeScript</option>
+                            <option value="python">Python</option>
+                            <option value="java">Java</option>
+                            <option value="go">Go</option>
+                            <option value="rust">Rust</option>
+                            <option value="c++">C++</option>
+                            <option value="c">C</option>
+                            <option value="c#">C#</option>
+                            <option value="ruby">Ruby</option>
+                            <option value="php">PHP</option>
+                            <option value="swift">Swift</option>
+                            <option value="kotlin">Kotlin</option>
+                            <option value="dart">Dart</option>
+                            <option value="shell">Shell</option>
+                            <option value="html">HTML</option>
+                            <option value="css">CSS</option>
+                        </select>
+                    </div>
                 </div>
             </div>
             <div id="searchResults" class="search-results" role="list" aria-live="polite"></div>
@@ -90,7 +117,7 @@
             <p class="footer-copy">
                 <i data-lucide="code-2"
                     style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 4px;"></i>
-                Created by <strong>Sumit</strong>
+                Created by <strong>Sumit Mishra</strong>
                 <a href="https://x.com/Sumitgdrq" target="_blank" rel="noopener noreferrer" class="x-link"
                     title="Follow on X">
                     <svg viewBox="0 0 24 24" aria-hidden="true" class="x-logo">

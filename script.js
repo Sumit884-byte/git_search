@@ -13,6 +13,7 @@ const tokenSection = document.getElementById('tokenSection');
 const vectorSearchToggle = document.getElementById('vectorSearchToggle');
 const vectorStatus = document.getElementById('vectorStatus');
 const matchCounter = document.getElementById('matchCounter');
+const languageFilter = document.getElementById('languageFilter');
 
 
 
@@ -678,8 +679,14 @@ const sortRepositories = (repositories, prioritizeNew, useVectorSearch = false) 
     });
 };
 
-const searchGitHubRepositories = async (keywords, signal, prioritizeNew, rawQuery = '') => {
-    const query = keywords.map((kw) => `"${kw}"`).join(' ');
+const searchGitHubRepositories = async (keywords, signal, prioritizeNew, rawQuery = '', language = '') => {
+    let query = keywords.map((kw) => `"${kw}"`).join(' ');
+
+    // Add language filter to query if specified
+    if (language) {
+        query += ` language:${language}`;
+    }
+
     const repositories = [];
     const sortParam = prioritizeNew ? 'updated' : 'stars';
 
@@ -773,6 +780,7 @@ const runSearch = async () => {
     const rawQuery = searchInput.value.trim();
     const keywords = extractKeywords(rawQuery);
     const prioritizeNew = Boolean(prioritizeNewToggle && prioritizeNewToggle.checked);
+    const language = languageFilter ? languageFilter.value : '';
 
     if (!rawQuery) {
         setSearchState('idle');
@@ -807,6 +815,7 @@ const runSearch = async () => {
             controller.signal,
             prioritizeNew,
             rawQuery,
+            language
         );
 
         if (controller.signal.aborted) return;
@@ -916,6 +925,19 @@ if (searchInput && searchResults) {
 
     if (prioritizeNewToggle) {
         prioritizeNewToggle.addEventListener('change', () => {
+            triggerSearch(true);
+        });
+    }
+
+    if (languageFilter) {
+        // Load saved language preference
+        const savedLanguage = localStorage.getItem('languageFilter');
+        if (savedLanguage) {
+            languageFilter.value = savedLanguage;
+        }
+
+        languageFilter.addEventListener('change', () => {
+            localStorage.setItem('languageFilter', languageFilter.value);
             triggerSearch(true);
         });
     }
