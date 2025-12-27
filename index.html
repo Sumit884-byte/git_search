@@ -1,56 +1,113 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GitHub Keyword Search</title>
+    <title>Repo Radar - GitHub Repository Search</title>
     <link rel="stylesheet" href="styles.css">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- TensorFlow.js for Vector Search -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/universal-sentence-encoder@1.3.3"></script>
 </head>
+
 <body>
     <main class="page">
         <header class="page-header">
-            <h1 class="site-title">Repo Radar</h1>
-            <p class="site-subtitle">Search GitHub stars with a shadcn-inspired command palette. Type natural language; we take care of the keywords.</p>
+            <div class="title-row">
+                <h1 class="site-title">Repo Radar</h1>
+                <span class="created-by">by <a href="https://x.com/Sumitgdrq" target="_blank"
+                        rel="noopener noreferrer">Sumit Mishra</a></span>
+            </div>
+            <p class="site-subtitle">Semantic + Keyword matching for GitHub repositories. Type what you need; we handle
+                the rest.</p>
+            <button id="themeToggle" class="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+                <i data-lucide="moon" class="icon-moon"></i>
+                <i data-lucide="sun" class="icon-sun"></i>
+            </button>
         </header>
 
         <section class="search-card">
+            <button id="settingsToggle" class="settings-btn" aria-label="Settings" title="Toggle Settings">
+                <i data-lucide="settings"></i>
+            </button>
             <div class="search-stack" role="search">
-                <label class="search-label" for="searchInput">Search GitHub</label>
                 <div class="search-field" data-state="idle">
-                    <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M5.5 11a5.5 5.5 0 1 1 10.938 1.517l3.773 3.772a.75.75 0 0 1-1.06 1.06l-3.772-3.773A5.5 5.5 0 0 1 5.5 11zm5.5-4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" fill="currentColor"/>
-                    </svg>
-                    <input type="search" id="searchInput" placeholder="Search GitHub for tools, APIs, frameworks..." autocomplete="off" spellcheck="false">
+                    <i data-lucide="search" class="search-icon"></i>
+                    <input type="search" id="searchInput" placeholder="Search GitHub for tools, APIs, frameworks..."
+                        autocomplete="off" spellcheck="false">
                     <span class="search-shortcut" aria-hidden="true">
                         <kbd class="key">Ctrl</kbd>
                         <kbd class="key">K</kbd>
                     </span>
                 </div>
-                <div class="token-field">
-                    <label class="token-label" for="tokenInput">Optional token</label>
-                    <div class="token-input-wrapper">
-                        <input type="password" id="tokenInput" placeholder="ghp_your_personal_access_token" autocomplete="off" spellcheck="false">
-                        <button type="button" id="tokenToggle" aria-label="Show token" class="token-toggle">Show</button>
-                        <button type="button" id="tokenSave" class="token-save">Save</button>
-                        <button type="button" id="tokenClear" class="token-clear" title="Remove stored token">Clear</button>
-                    </div>
-                    <p class="token-hint">Stored locally in <code>localStorage</code> only. Helps avoid rate limits.<span class="token-status" aria-live="polite"></span></p>
-                </div>
-                <p class="search-description">Describe what you are looking for — e.g. <strong>local LLM desktop tool with RAG UI</strong>. We split it into keywords, query GitHub, and highlight every match. Use the optional token field to add a personal access token and dodge rate limits.</p>
-                <div class="search-options">
-                    <label class="toggle-option">
-                        <input type="checkbox" id="prioritizeNewToggle">
-                        <span>Prioritize newer repositories</span>
+                <div id="tokenSection" class="token-field">
+                    <label class="token-label" for="tokenInput">
+                        <i data-lucide="key"
+                            style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 4px;"></i>
+                        GitHub Access Token (Optional)
                     </label>
+                    <div class="token-input-wrapper">
+                        <input type="password" id="tokenInput" placeholder="ghp_..." autocomplete="off"
+                            spellcheck="false">
+                        <button type="button" id="tokenToggle" aria-label="Show token" class="token-toggle">
+                            <i data-lucide="eye" class="icon-eye"></i>
+                            <i data-lucide="eye-off" class="icon-eye-off"></i>
+                        </button>
+                        <button type="button" id="tokenSave" class="token-save">
+                            <i data-lucide="save" style="width: 14px; height: 14px;"></i>
+                            Save
+                        </button>
+                        <button type="button" id="tokenClear" class="token-clear" title="Remove stored token">
+                            <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+                            Clear
+                        </button>
+                    </div>
+                    <p class="token-hint">
+                        <i data-lucide="info"
+                            style="width: 12px; height: 12px; display: inline-block; vertical-align: middle; margin-right: 4px;"></i>
+                        Stored locally in <code>localStorage</code> only. Helps avoid rate limits.
+                        <span class="token-status" aria-live="polite"></span>
+                    </p>
+                    <div class="search-options" style="margin-top: 1rem;">
+                        <label class="toggle-option">
+                            <input type="checkbox" id="prioritizeNewToggle">
+                            <span>Prioritize newer repositories</span>
+                        </label>
+                        <label class="toggle-option vector-toggle">
+                            <input type="checkbox" id="vectorSearchToggle">
+                            <span>🧠 Semantic Vector Search</span>
+                            <span class="vector-status" id="vectorStatus"></span>
+                        </label>
+                    </div>
                 </div>
             </div>
             <div id="searchResults" class="search-results" role="list" aria-live="polite"></div>
         </section>
         <footer class="page-footer">
-            <p class="footer-copy">Created by <strong>Sumit Mishra</strong></p>
+            <p class="footer-copy">
+                <i data-lucide="code-2"
+                    style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 4px;"></i>
+                Created by <strong>Sumit Mishra</strong>
+                <a href="https://x.com/Sumitgdrq" target="_blank" rel="noopener noreferrer" class="x-link"
+                    title="Follow on X">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" class="x-logo">
+                        <path
+                            d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z">
+                        </path>
+                    </svg>
+                </a>
+            </p>
         </footer>
     </main>
     <script src="script.js"></script>
     <script defer src="https://cdn.vercel-analytics.com/v1/script.js"></script>
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+    </script>
 </body>
+
 </html>

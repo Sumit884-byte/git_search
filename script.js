@@ -7,6 +7,14 @@ const tokenSave = document.getElementById('tokenSave');
 const tokenClear = document.getElementById('tokenClear');
 const tokenStatus = document.querySelector('.token-status');
 const prioritizeNewToggle = document.getElementById('prioritizeNewToggle');
+const themeToggle = document.getElementById('themeToggle');
+const settingsToggle = document.getElementById('settingsToggle');
+const tokenSection = document.getElementById('tokenSection');
+const vectorSearchToggle = document.getElementById('vectorSearchToggle');
+const vectorStatus = document.getElementById('vectorStatus');
+const matchCounter = document.getElementById('matchCounter');
+
+
 
 const API_ENDPOINT = 'https://api.github.com/search/repositories';
 const SEARCH_PER_PAGE = 20;
@@ -15,6 +23,7 @@ const MAX_RESULTS = 50;
 const DEBOUNCE_DELAY = 400;
 const MIN_KEYWORD_LENGTH = 2;
 const TOKEN_STORAGE_KEY = 'github:token';
+const VECTOR_SEARCH_KEY = 'github:vectorSearch';
 const envToken = (typeof window !== 'undefined' && window.GITHUB_TOKEN) ? window.GITHUB_TOKEN : '';
 
 let debounceTimer = null;
@@ -23,8 +32,15 @@ let cachedToken = '';
 let tokenStatusTimer = null;
 let tokenStorageErrored = false;
 
+// Vector Search State
+let useModel = null;
+let isModelLoading = false;
+let isVectorSearchEnabled = false;
+let embeddingCache = new Map();
+
 const ESCAPE_REGEXP = /[.*+?^${}()|[\]\\]/g;
 const HTML_ESCAPE_REGEXP = /[&<>"']/g;
+
 
 const escapeRegExp = (value) => value.replace(ESCAPE_REGEXP, '\\$&');
 
@@ -66,16 +82,251 @@ const highlightText = (text, keywords) => {
 };
 
 const extractKeywords = (input) => {
+    // Basic list of stop words to ignore in "semantic" search
+    const stopWords = new Set([
+        'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by',
+        'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did',
+        'can', 'could', 'should', 'would', 'will', 'shall', 'may', 'might', 'must',
+        'i', 'you', 'he', 'she', 'it', 'we', 'they', 'my', 'your', 'his', 'her', 'its', 'our', 'their',
+        'what', 'which', 'who', 'whom', 'whose', 'where', 'when', 'why', 'how',
+        'this', 'that', 'these', 'those', 'here', 'there',
+        'just', 'only', 'so', 'very', 'too', 'quite', 'really', 'search', 'find', 'show', 'me', 'looking', 'look', 'want', 'need'
+    ]);
+
     const matches = input.toLowerCase().match(/\b[\w-]{2,}\b/g);
     if (!matches) return [];
     const unique = new Set();
     matches.forEach((token) => {
-        if (token.length >= MIN_KEYWORD_LENGTH) {
+        if (!stopWords.has(token) && token.length >= MIN_KEYWORD_LENGTH) {
             unique.add(token);
         }
     });
     return Array.from(unique);
 };
+
+// ==========================================
+// Vector Search Functions
+// ==========================================
+
+const setVectorStatus = (status, message = '') => {
+    if (!vectorStatus) return;
+    vectorStatus.className = 'vector-status';
+    if (status) {
+        vectorStatus.classList.add(status);
+    }
+    vectorStatus.textContent = message;
+};
+
+const loadVectorModel = async () => {
+    if (useModel) return useModel;
+    if (isModelLoading) return null;
+
+    isModelLoading = true;
+    setVectorStatus('loading', 'Loading model...');
+
+    try {
+        // Check if use (Universal Sentence Encoder) is available
+        if (typeof use === 'undefined') {
+            throw new Error('Universal Sentence Encoder not loaded');
+        }
+
+        useModel = await use.load();
+        setVectorStatus('ready', 'Model ready');
+        console.log('Universal Sentence Encoder loaded successfully');
+
+        // Clear status after 3 seconds
+        setTimeout(() => {
+            if (isVectorSearchEnabled) {
+                setVectorStatus('active', 'Active');
+            } else {
+                setVectorStatus('', '');
+            }
+        }, 3000);
+
+        return useModel;
+    } catch (error) {
+        console.error('Failed to load USE model:', error);
+        setVectorStatus('error', 'Load failed');
+        isModelLoading = false;
+        return null;
+    } finally {
+        isModelLoading = false;
+    }
+};
+
+const getEmbedding = async (text) => {
+    if (!useModel) return null;
+
+    // Check cache first
+    const cacheKey = text.toLowerCase().trim();
+    if (embeddingCache.has(cacheKey)) {
+        return embeddingCache.get(cacheKey);
+    }
+
+    try {
+        const embeddings = await useModel.embed([text]);
+        const embeddingArray = await embeddings.array();
+        const embedding = embeddingArray[0];
+
+        // Cache the result (limit cache size)
+        if (embeddingCache.size > 500) {
+            const firstKey = embeddingCache.keys().next().value;
+            embeddingCache.delete(firstKey);
+        }
+        embeddingCache.set(cacheKey, embedding);
+
+        // Clean up tensor
+        embeddings.dispose();
+
+        return embedding;
+    } catch (error) {
+        console.error('Embedding error:', error);
+        return null;
+    }
+};
+
+// Batch embed multiple texts at once - MUCH faster than individual embedding
+const getBatchEmbeddings = async (texts) => {
+    if (!useModel || !texts.length) return [];
+
+    // Filter out cached texts and collect results
+    const results = new Array(texts.length).fill(null);
+    const uncachedTexts = [];
+    const uncachedIndices = [];
+
+    texts.forEach((text, index) => {
+        const cacheKey = text.toLowerCase().trim();
+        if (embeddingCache.has(cacheKey)) {
+            results[index] = embeddingCache.get(cacheKey);
+        } else {
+            uncachedTexts.push(text);
+            uncachedIndices.push(index);
+        }
+    });
+
+    // If all cached, return immediately
+    if (uncachedTexts.length === 0) {
+        return results;
+    }
+
+    try {
+        // Batch embed all uncached texts at once
+        const embeddings = await useModel.embed(uncachedTexts);
+        const embeddingArray = await embeddings.array();
+
+        // Store results and cache them
+        uncachedIndices.forEach((originalIndex, i) => {
+            const embedding = embeddingArray[i];
+            results[originalIndex] = embedding;
+
+            // Cache the result
+            const cacheKey = uncachedTexts[i].toLowerCase().trim();
+            if (embeddingCache.size > 500) {
+                const firstKey = embeddingCache.keys().next().value;
+                embeddingCache.delete(firstKey);
+            }
+            embeddingCache.set(cacheKey, embedding);
+        });
+
+        // Clean up tensor
+        embeddings.dispose();
+
+        return results;
+    } catch (error) {
+        console.error('Batch embedding error:', error);
+        return results;
+    }
+};
+
+const cosineSimilarity = (vecA, vecB) => {
+    if (!vecA || !vecB || vecA.length !== vecB.length) return 0;
+
+    let dotProduct = 0;
+    let normA = 0;
+    let normB = 0;
+
+    for (let i = 0; i < vecA.length; i++) {
+        dotProduct += vecA[i] * vecB[i];
+        normA += vecA[i] * vecA[i];
+        normB += vecB[i] * vecB[i];
+    }
+
+    normA = Math.sqrt(normA);
+    normB = Math.sqrt(normB);
+
+    if (normA === 0 || normB === 0) return 0;
+    return dotProduct / (normA * normB);
+};
+
+// Add semantic scores to repositories in batch - FAST
+const addSemanticScoresToResults = async (repositories, queryEmbedding) => {
+    if (!queryEmbedding || !repositories.length) return repositories;
+
+    // Prepare texts for batch embedding
+    const texts = repositories.map(repo =>
+        `${repo.fullName || ''} ${repo.description || ''}`
+    );
+
+    // Get all embeddings in one batch call
+    const repoEmbeddings = await getBatchEmbeddings(texts);
+
+    // Calculate similarity scores
+    return repositories.map((repo, index) => {
+        const repoEmbedding = repoEmbeddings[index];
+        const semanticScore = repoEmbedding
+            ? cosineSimilarity(queryEmbedding, repoEmbedding)
+            : 0;
+        return { ...repo, semanticScore };
+    });
+};
+
+const initializeVectorSearch = () => {
+    // Load vector search preference from storage
+    try {
+        const saved = localStorage.getItem(VECTOR_SEARCH_KEY);
+        if (saved === 'true') {
+            isVectorSearchEnabled = true;
+            if (vectorSearchToggle) {
+                vectorSearchToggle.checked = true;
+            }
+            // Load model in background
+            loadVectorModel();
+        }
+    } catch (e) {
+        console.warn('Could not load vector search preference');
+    }
+
+    if (vectorSearchToggle) {
+        vectorSearchToggle.addEventListener('change', async () => {
+            isVectorSearchEnabled = vectorSearchToggle.checked;
+
+            // Update search field indicator
+            if (searchField) {
+                searchField.dataset.vector = isVectorSearchEnabled ? 'active' : '';
+            }
+
+            // Save preference
+            try {
+                localStorage.setItem(VECTOR_SEARCH_KEY, isVectorSearchEnabled ? 'true' : 'false');
+            } catch (e) {
+                console.warn('Could not save vector search preference');
+            }
+
+            if (isVectorSearchEnabled) {
+                await loadVectorModel();
+                if (useModel) {
+                    setVectorStatus('active', 'Active');
+                }
+            } else {
+                setVectorStatus('', '');
+            }
+
+            // Re-run search with new settings
+            triggerSearch(true);
+        });
+    }
+};
+
 
 const setTokenStatus = (message = '', variant = 'success', persist = false) => {
     if (!tokenStatus) return;
@@ -107,9 +358,9 @@ const setTokenStatus = (message = '', variant = 'success', persist = false) => {
 
 const updateTokenVisibility = () => {
     if (!tokenInput || !tokenToggle) return;
-    const isHidden = tokenInput.type !== 'text';
-    tokenToggle.textContent = isHidden ? 'Show' : 'Hide';
-    tokenToggle.setAttribute('aria-label', `${isHidden ? 'Show' : 'Hide'} token`);
+    const isVisible = tokenInput.type === 'text';
+    tokenToggle.setAttribute('data-visible', isVisible ? 'true' : 'false');
+    tokenToggle.setAttribute('aria-label', `${isVisible ? 'Hide' : 'Show'} token`);
 };
 
 const syncTokenControls = () => {
@@ -225,6 +476,50 @@ const setSearchState = (state) => {
     searchField.dataset.state = state;
 };
 
+// Update the match counter in the header
+const updateMatchCounter = (results, totalKeywords = 0) => {
+    if (!matchCounter) return;
+
+    if (!results || !results.length) {
+        matchCounter.classList.remove('visible', 'has-perfect');
+        matchCounter.innerHTML = '';
+        return;
+    }
+
+    const totalResults = results.length;
+
+    // Count perfect matches with stricter criteria:
+    // - Semantic: 75%+ similarity score (only meaningful with vector search)
+    // - Keywords: ALL keywords matched AND query has 3+ keywords (more meaningful)
+    const perfectMatches = results.filter(repo => {
+        // High semantic match (75%+) - only counts if actually using vector search
+        const hasHighSemantic = isVectorSearchEnabled && repo.semanticScore && repo.semanticScore >= 0.75;
+
+        // All keywords matched, but only significant if 3+ keywords
+        const hasAllKeywords = totalKeywords >= 3 && repo.uniqueMatches >= totalKeywords;
+
+        return hasHighSemantic || hasAllKeywords;
+    }).length;
+
+    matchCounter.classList.add('visible');
+
+    if (perfectMatches > 0 && perfectMatches < totalResults) {
+        matchCounter.classList.add('has-perfect');
+        matchCounter.innerHTML = `
+            <span class="count">🎯 ${perfectMatches}</span>
+            <span>perfect</span>
+            <span style="opacity: 0.6">/ ${totalResults} found</span>
+        `;
+    } else {
+        matchCounter.classList.remove('has-perfect');
+        matchCounter.innerHTML = `
+            <span class="count">📦 ${totalResults}</span>
+            <span>repos found</span>
+        `;
+    }
+};
+
+
 const renderEmptyState = (message) => {
     const empty = document.createElement('div');
     empty.className = 'result-empty';
@@ -263,14 +558,31 @@ const renderResults = (results, keywords) => {
     results.forEach((repo) => {
         const listItem = document.createElement('li');
         listItem.className = 'result-item';
+        listItem.dataset.url = repo.url;
+        listItem.style.cursor = 'pointer';
+
+        // Determine similarity badge class
+        let similarityBadge = '';
+        if (repo.semanticScore && repo.semanticScore > 0) {
+            const percentage = Math.round(repo.semanticScore * 100);
+            let similarityClass = 'result-chip--similarity';
+            if (percentage >= 60) {
+                similarityClass += ' high';
+            } else if (percentage >= 40) {
+                similarityClass += ' medium';
+            }
+            similarityBadge = `<span class="result-chip ${similarityClass}" title="Semantic similarity score">🧠 ${percentage}% match</span>`;
+        }
+
         listItem.innerHTML = `
             <div class="result-row">
-                <a class="result-link" href="${escapeHtml(repo.url)}" target="_blank" rel="noopener noreferrer">
+                <span class="result-link">
                     ${highlightText(repo.fullName, keywords)}
-                </a>
+                </span>
                 <div class="result-stats" aria-label="Repository metrics">
+                    ${similarityBadge}
                     <span class="result-chip result-chip--stars" title="Star count">★ ${repo.stars.toLocaleString()}</span>
-                    <span class="result-chip result-chip--forks" title="Fork count">⑂ ${repo.forks.toLocaleString()} forks</span>
+                    <span class="result-chip result-chip--forks" title="Fork count">⑁ ${repo.forks.toLocaleString()} forks</span>
                     ${repo.createdAt ? `<span class="result-chip result-chip--created" title="Created on">Created ${formatDate(repo.createdAt)}</span>` : ''}
                     <span class="result-chip" title="Unique keyword matches">${repo.uniqueMatches} unique keyword${repo.uniqueMatches === 1 ? '' : 's'}</span>
                 </div>
@@ -282,6 +594,12 @@ const renderResults = (results, keywords) => {
                 </div>
             ` : ''}
         `;
+
+        // Make entire card clickable
+        listItem.addEventListener('click', () => {
+            window.open(repo.url, '_blank', 'noopener,noreferrer');
+        });
+
         list.appendChild(listItem);
     });
 
@@ -314,10 +632,22 @@ const scoreRepository = (repo, keywords) => {
     };
 };
 
-const sortRepositories = (repositories, prioritizeNew) => {
+const sortRepositories = (repositories, prioritizeNew, useVectorSearch = false) => {
     return [...repositories].sort((a, b) => {
-        if (b.uniqueMatches !== a.uniqueMatches) {
-            return b.uniqueMatches - a.uniqueMatches;
+        // If vector search is enabled, prioritize semantic score
+        if (useVectorSearch) {
+            const aScore = a.semanticScore || 0;
+            const bScore = b.semanticScore || 0;
+            // Combine semantic score with keyword matches for ranking
+            const aComposite = (aScore * 0.6) + ((a.uniqueMatches / 10) * 0.4);
+            const bComposite = (bScore * 0.6) + ((b.uniqueMatches / 10) * 0.4);
+            if (Math.abs(bComposite - aComposite) > 0.05) {
+                return bComposite - aComposite;
+            }
+        } else {
+            if (b.uniqueMatches !== a.uniqueMatches) {
+                return b.uniqueMatches - a.uniqueMatches;
+            }
         }
 
         if (prioritizeNew) {
@@ -348,11 +678,12 @@ const sortRepositories = (repositories, prioritizeNew) => {
     });
 };
 
-const searchGitHubRepositories = async (keywords, signal, prioritizeNew) => {
+const searchGitHubRepositories = async (keywords, signal, prioritizeNew, rawQuery = '') => {
     const query = keywords.map((kw) => `"${kw}"`).join(' ');
     const repositories = [];
     const sortParam = prioritizeNew ? 'updated' : 'stars';
 
+    // Fetch repositories using keyword search (fast)
     for (let page = 1; page <= MAX_PAGES; page += 1) {
         const params = new URLSearchParams({
             q: query,
@@ -377,47 +708,53 @@ const searchGitHubRepositories = async (keywords, signal, prioritizeNew) => {
         const items = data.items ?? [];
         if (!items.length) break;
 
-        items.forEach((item) => {
+        // Fast keyword scoring (no vector search here)
+        for (const item of items) {
             const scored = scoreRepository(item, keywords);
             if (scored) {
                 repositories.push(scored);
             }
-        });
+        }
 
         if (repositories.length >= MAX_RESULTS) break;
     }
 
+    // Deduplicate
     const unique = new Map();
     repositories.forEach((repo) => {
         const existing = unique.get(repo.id);
         if (
             !existing
             || repo.uniqueMatches > existing.uniqueMatches
-            || (
-                prioritizeNew
-                && repo.uniqueMatches === existing.uniqueMatches
-                && (repo.createdAt || 0) > (existing.createdAt || 0)
-            )
             || (repo.uniqueMatches === existing.uniqueMatches && repo.forks > existing.forks)
             || (
                 repo.uniqueMatches === existing.uniqueMatches
                 && repo.forks === existing.forks
                 && repo.stars > existing.stars
             )
-            || (
-                prioritizeNew
-                && repo.uniqueMatches === existing.uniqueMatches
-                && repo.forks === existing.forks
-                && repo.stars === existing.stars
-                && (repo.updatedAt || 0) > (existing.updatedAt || 0)
-            )
         ) {
             unique.set(repo.id, repo);
         }
     });
 
-    return sortRepositories(Array.from(unique.values()), prioritizeNew);
+    let results = Array.from(unique.values());
+
+    // Apply semantic scores in ONE batch (fast!) - only if vector search is enabled
+    if (isVectorSearchEnabled && useModel && rawQuery) {
+        try {
+            const queryEmbedding = await getEmbedding(rawQuery);
+            if (queryEmbedding) {
+                // Add semantic scores to all results in one batch call
+                results = await addSemanticScoresToResults(results, queryEmbedding);
+            }
+        } catch (e) {
+            console.warn('Semantic scoring failed:', e);
+        }
+    }
+
+    return sortRepositories(results, prioritizeNew, isVectorSearchEnabled);
 };
+
 
 const triggerSearch = (immediate = false) => {
     if (debounceTimer) {
@@ -439,12 +776,14 @@ const runSearch = async () => {
 
     if (!rawQuery) {
         setSearchState('idle');
+        updateMatchCounter(null);
         renderEmptyState('Start typing to discover GitHub repositories.');
         return;
     }
 
     if (!keywords.length) {
         setSearchState('ready');
+        updateMatchCounter(null);
         renderEmptyState('Add at least two meaningful characters to search.');
         return;
     }
@@ -458,17 +797,22 @@ const runSearch = async () => {
 
     try {
         setSearchState('loading');
-        renderEmptyState('Searching GitHub repositories...');
+        const loadingMessage = isVectorSearchEnabled
+            ? 'Searching with semantic understanding...'
+            : 'Searching GitHub repositories...';
+        renderEmptyState(loadingMessage);
 
         const results = await searchGitHubRepositories(
             keywords,
             controller.signal,
             prioritizeNew,
+            rawQuery,
         );
 
         if (controller.signal.aborted) return;
 
         setSearchState('ready');
+        updateMatchCounter(results, keywords.length);
         renderResults(results, keywords);
     } catch (error) {
         if (controller.signal.aborted) return;
@@ -544,6 +888,7 @@ const initializeTokenControls = () => {
 };
 
 initializeTokenControls();
+initializeVectorSearch();
 
 if (searchInput && searchResults) {
     searchInput.addEventListener('input', () => triggerSearch(false));
@@ -580,3 +925,34 @@ if (searchInput && searchResults) {
 } else {
     console.error('Search input or results container is missing.');
 }
+
+const initializeTheme = () => {
+    if (!themeToggle) return;
+
+    const savedTheme = localStorage.getItem('theme');
+    const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+    if (savedTheme === 'dark' || (!savedTheme && systemDark)) {
+        document.documentElement.classList.add('dark');
+        themeToggle.title = 'Switch to light mode';
+    } else {
+        themeToggle.title = 'Switch to dark mode';
+    }
+
+    themeToggle.addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        const isDark = document.documentElement.classList.contains('dark');
+        localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        themeToggle.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+    });
+};
+
+initializeTheme();
+
+if (settingsToggle && tokenSection) {
+    settingsToggle.addEventListener('click', () => {
+        tokenSection.classList.toggle('visible');
+    });
+}
+
+
