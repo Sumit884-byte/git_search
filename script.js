@@ -9,8 +9,6 @@ const tokenStatus = document.querySelector('.token-status');
 const prioritizeNewToggle = document.getElementById('prioritizeNewToggle');
 const themeToggle = document.getElementById('themeToggle');
 const settingsToggle = document.getElementById('settingsToggle');
-const tokenSection = document.getElementById('tokenSection');
-const vectorSearchToggle = document.getElementById('vectorSearchToggle');
 const vectorStatus = document.getElementById('vectorStatus');
 const matchCounter = document.getElementById('matchCounter');
 const languageFilter = document.getElementById('languageFilter');
@@ -40,6 +38,7 @@ let useModel = null;
 let isModelLoading = false;
 let isVectorSearchEnabled = false;
 let embeddingCache = new Map();
+let tokenSaveTimer = null;
 
 const ESCAPE_REGEXP = /[.*+?^${}()|[\]\\]/g;
 const HTML_ESCAPE_REGEXP = /[&<>"']/g;
@@ -409,14 +408,10 @@ const persistToken = (value) => {
             if (typeof window !== 'undefined' && window.localStorage) {
                 window.localStorage.setItem(TOKEN_STORAGE_KEY, value);
             }
-            setTokenStatus('Token saved.');
         } catch (error) {
             console.warn('Token save failed', error);
             tokenStorageErrored = true;
-            setTokenStatus('Token active for this session (storage unavailable).', 'error', true);
         }
-    } else {
-        setTokenStatus('Token active for this session (storage unavailable).', 'error', true);
     }
     syncTokenControls();
 };
@@ -926,17 +921,26 @@ const initializeTokenControls = () => {
 
     if (tokenInput) {
         tokenInput.addEventListener('input', () => {
-            tokenInput.dataset.hasToken = tokenInput.value.trim() ? 'true' : 'false';
-            setTokenStatus('');
-            syncTokenControls();
+            const value = tokenInput.value.trim();
+            tokenInput.dataset.hasToken = value ? 'true' : 'false';
+
+            // Auto-save with debounce
+            if (tokenSaveTimer) clearTimeout(tokenSaveTimer);
+            tokenSaveTimer = setTimeout(() => {
+                persistToken(value);
+                if (value) {
+                    setTokenStatus('Saved auto', 'success');
+                } else {
+                    setTokenStatus('');
+                }
+                syncTokenControls();
+            }, 600);
         });
 
         tokenInput.addEventListener('keydown', (event) => {
             if (event.key === 'Enter') {
                 event.preventDefault();
-                if (tokenSave && !tokenSave.disabled) {
-                    tokenSave.click();
-                }
+                tokenInput.blur();
             }
         });
     }
@@ -948,16 +952,6 @@ const initializeTokenControls = () => {
         });
     }
 
-    if (tokenSave && tokenInput) {
-        tokenSave.addEventListener('click', () => {
-            const value = tokenInput.value.trim();
-            if (!value) {
-                setTokenStatus('Enter a token before saving.', 'error');
-                return;
-            }
-            persistToken(value);
-        });
-    }
 
     if (tokenClear) {
         tokenClear.addEventListener('click', () => {
