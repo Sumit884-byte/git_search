@@ -40,9 +40,22 @@
 
 ## 💡 How it Works
 
-1. **Keyword Scoring**: Every result is analyzed for specific keyword density and unique matches.
-2. **Semantic Embedding**: If enabled, your query is converted into a 513-dimensional vector. We then calculate the **Cosine Similarity** against the repository descriptions in real-time.
-3. **Composite Ranking**: Results are ranked using a weighted formula of semantic score, keyword relevance, star count, and fork count.
+The engine uses a tiered sorting system to ensure the most relevant results appear first.
+
+### ⚖️ Sorting & Conflict Resolution
+
+When multiple sorting mechanisms are active, Repo Radar follows a strict **Precedence Hierarchy** to resolve conflicts:
+
+1.  **Tech Stack Priority (Top Level)**: If you've entered a Tech Stack filter (e.g., "React, Go"), repositories matching more of these keywords are strictly prioritized above everything else.
+2.  **Relevance Score**:
+    *   **Vector Search ON**: A composite score is calculated: `(Semantic % * 0.6) + (Keyword Match Count * 0.4)`. To prevent tiny fluctuations from burying high-quality results, we only use this as a tie-breaker if the scores differ by more than **5%**.
+    *   **Vector Search OFF**: Results are sorted purely by the number of unique keyword matches.
+3.  **Recency (Prioritize New)**: If two repos have similar relevance, the one created more recently moves to the top (if enabled).
+4.  **Popularity Tier**: If there is still a tie, the engine looks at **Forks** first, then **Stars**.
+5.  **Final Tie-breaker**: The last updated date (`pushed_at`) is used as a final verification.
+
+**What happens if vectors and keywords disagree?**
+Repo Radar uses a "Weighted Composite" approach. Semantic search handles the "vibe" and intent, while keywords ensure technical accuracy. This prevents a "perfect" keyword match from being buried by a "vaguely similar" semantic match, and vice versa.
 
 ## 👤 Author
 
