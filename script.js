@@ -686,7 +686,8 @@ const scoreRepository = (repo, keywords) => {
 };
 
 const sortRepositories = (repositories, prioritizeNew, useVectorSearch = false, techStack = '') => {
-    const stackFilter = techStack.toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
+    // Regex helps split by commas OR spaces, and handles multiple spaces gracefully
+    const stackFilter = techStack.toLowerCase().split(/[,\s]+/).filter(Boolean);
 
     return [...repositories].sort((a, b) => {
         // Strict prioritization for tech stack if filter is active
@@ -736,7 +737,7 @@ const searchGitHubRepositories = async (keywords, signal, prioritizeNew, rawQuer
 
     // Add tech stack/language filter if specified
     if (language) {
-        const stacks = language.split(',').map(s => s.trim().toLowerCase()).filter(s => s.length > 0);
+        const stacks = language.toLowerCase().split(/[,\s]+/).filter(Boolean);
 
         const knownLanguages = [
             'javascript', 'typescript', 'python', 'java', 'go', 'rust',
