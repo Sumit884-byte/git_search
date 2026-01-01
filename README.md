@@ -27,8 +27,21 @@
    ```bash
    git clone https://github.com/Sumit884-byte/git_search.git
    ```
-2. Open `index.html` in your browser.
-   *Alternatively, use a local server like `npx serve` or Live Server.*
+2. Navigate to the project directory:
+   ```bash
+   cd git_search
+   ```
+3. Start a local server:
+   ```bash
+   npx serve
+   ```
+   Or use Python:
+   ```bash
+   python3 -m http.server 8000
+   ```
+   Or open `index.html` directly in your browser.
+   
+4. Open your browser and visit `http://localhost:3000` (for `npx serve`) or `http://localhost:8000` (for Python).
 
 ## 🛠️ Tech Stack
 
