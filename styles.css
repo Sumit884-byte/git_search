@@ -1169,3 +1169,187 @@ body {
     grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
   }
 }
+
+/* Project Idea Generator Styles */
+.project-idea-section {
+  padding: 2rem;
+  animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.idea-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 2rem;
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(10px);
+}
+
+.idea-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.idea-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--foreground);
+  margin: 0;
+}
+
+.close-btn {
+  background: transparent;
+  border: none;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  padding: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+  transition: all 0.2s ease;
+}
+
+.close-btn:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.idea-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.idea-description {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--foreground);
+  padding: 1rem;
+  background: var(--muted);
+  border-radius: var(--radius);
+  border-left: 4px solid var(--chart-1);
+}
+
+.idea-repositories {
+  display: grid;
+  gap: 1rem;
+}
+
+.repo-card {
+  background: var(--muted);
+  padding: 1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.repo-card:hover {
+  border-color: var(--chart-1);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.repo-card-title {
+  font-weight: 600;
+  color: var(--chart-1);
+  margin: 0 0 0.5rem 0;
+  font-size: 0.95rem;
+}
+
+.repo-card-description {
+  font-size: 0.85rem;
+  color: var(--muted-foreground);
+  margin: 0 0 0.75rem 0;
+  line-height: 1.4;
+}
+
+.repo-card-meta {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+.idea-actions {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex: 1;
+  min-width: 200px;
+  justify-content: center;
+}
+
+.btn-primary {
+  background: var(--chart-1);
+  color: white;
+}
+
+.btn-primary:hover {
+  opacity: 0.9;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+.btn-secondary {
+  background: var(--muted);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:hover {
+  background: var(--accent);
+  border-color: var(--chart-1);
+}
+
+.btn-secondary:active {
+  transform: translateY(0);
+}
+
+/* Dark mode adjustments */
+@media (prefers-color-scheme: dark) {
+  .idea-card {
+    background: var(--card);
+  }
+  
+  .repo-card {
+    background: var(--muted);
+  }
+}

@@ -116,6 +116,34 @@
                 </div>
             </div>
             <div id="searchResults" class="search-results" role="list" aria-live="polite"></div>
+            
+            <div id="projectIdeaSection" class="project-idea-section" style="display: none;">
+                <div class="idea-card">
+                    <div class="idea-header">
+                        <h3 class="idea-title">💡 Project Idea Generator</h3>
+                        <button id="closeIdeaBtn" class="close-btn" aria-label="Close idea generator">
+                            <i data-lucide="x"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="idea-content">
+                        <div class="idea-description" id="ideaDescription"></div>
+                        
+                        <div class="idea-repositories" id="ideaRepositories"></div>
+                        
+                        <div class="idea-actions">
+                            <button id="nextIdeaBtn" class="btn btn-primary">
+                                <i data-lucide="chevron-right"></i>
+                                Next Idea
+                            </button>
+                            <button id="searchProductHuntBtn" class="btn btn-secondary">
+                                <i data-lucide="external-link"></i>
+                                Search on Product Hunt
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </section>
         <footer class="page-footer">
             <p class="footer-copy">

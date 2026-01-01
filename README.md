@@ -10,6 +10,8 @@
 - **⚡ Hybrid Matching**: Combines vector similarity with multi-keyword scoring for highly relevant results.
 - **🛠️ Tech Stack Filtering**: Filter results by specific languages or technologies (React, Python, Go, etc.) with strict prioritization.
 - **📅 Recency Prioritization**: Toggle "Prioritize New" to see the latest updated projects first.
+- **💡 Project Idea Generator**: Generates creative project ideas using your search results as inspiration. Features multiple unique ideas and Next button to cycle through them.
+- **🔍 Product Hunt Integration**: Search Project Hunt directly from the app to discover similar products and validate your ideas.
 - **🎨 Premium UI**: A glassmorphism-inspired interface with fluid animations, interactive hover states, and a dedicated Dark Mode.
 - **🔒 Secure Token Management**: Optional GitHub Access Token support with auto-saving to `localStorage` to bypass API rate limits.
 - **📱 Mobile Optimized**: Completely responsive design that adapts from high-end monitors to smartphones.
@@ -54,6 +56,21 @@
 ## 💡 How it Works
 
 The engine uses a tiered sorting system to ensure the most relevant results appear first.
+
+### Project Idea Generator
+
+After searching and finding relevant repositories, you can generate AI-powered project ideas:
+
+1. **Generate Ideas**: Click the "Generate Project Ideas" button when you have at least 2 search results
+2. **Explore Ideas**: Each idea is inspired by the repositories you found, combining them in creative ways
+3. **Navigate Ideas**: Use the "Next Idea" button to cycle through multiple unique project concepts
+4. **Validate on Product Hunt**: Click "Search on Product Hunt" to verify if similar products exist and research the market
+
+**How Ideas Are Generated:**
+- Ideas combine multiple repositories to suggest innovative product concepts
+- Each idea includes 3 related repositories as inspiration
+- 12 unique idea templates ensure diverse suggestions (platforms, tools, AI assistants, etc.)
+- Perfect for brainstorming startup ideas or hobby projects
 
 ### ⚖️ Sorting & Conflict Resolution
 

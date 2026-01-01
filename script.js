@@ -603,6 +603,9 @@ const renderResults = (results, keywords) => {
         return;
     }
 
+    // Store results for idea generation
+    currentResults = results;
+
     const list = document.createElement('ul');
     list.className = 'result-list';
 
@@ -656,6 +659,24 @@ const renderResults = (results, keywords) => {
 
     searchResults.innerHTML = '';
     searchResults.appendChild(list);
+    
+    // Add project idea generation button if we have enough results
+    if (results.length >= 2) {
+        const ideaBtnContainer = document.createElement('div');
+        ideaBtnContainer.style.cssText = 'margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border); display: flex; gap: 1rem;';
+        
+        const ideaBtn = document.createElement('button');
+        ideaBtn.className = 'btn btn-primary';
+        ideaBtn.style.cssText = 'flex: 1; display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.75rem 1.5rem;';
+        ideaBtn.innerHTML = '<i data-lucide="lightbulb"></i> Generate Project Ideas';
+        ideaBtn.addEventListener('click', generateIdeaButton);
+        
+        ideaBtnContainer.appendChild(ideaBtn);
+        searchResults.appendChild(ideaBtnContainer);
+        
+        // Reinitialize lucide icons for the new button
+        lucide.createIcons();
+    }
 };
 
 
@@ -1081,6 +1102,111 @@ initializeTheme();
 if (settingsToggle && tokenSection) {
     settingsToggle.addEventListener('click', () => {
         tokenSection.classList.toggle('visible');
+    });
+}
+
+// Project Idea Generation Logic
+let currentResults = [];
+let ideaCache = [];
+let currentIdeaIndex = 0;
+
+const projectIdeaPrompts = [
+    (repos) => `Create a unified platform that combines ${repos[0].fullName} with ${repos[1]?.fullName || 'other developer tools'} to provide an all-in-one solution for ${repos[0].language || 'software'} developers.`,
+    (repos) => `Build a web IDE/editor powered by ${repos[0].fullName} that integrates with ${repos[1]?.fullName || 'popular frameworks'} for real-time collaborative coding.`,
+    (repos) => `Develop an AI assistant that learns from the best practices in ${repos[0].fullName} and teaches developers how to write better code using ${repos[1]?.fullName || 'best practices'}.`,
+    (repos) => `Create a visual debugging tool for ${repos[0].fullName} that uses principles from ${repos[1]?.fullName || 'visualization libraries'} to make debugging easier.`,
+    (repos) => `Build a plugin ecosystem for ${repos[0].fullName} that allows developers to extend functionality similar to how ${repos[1]?.fullName || 'popular tools'} handle plugins.`,
+    (repos) => `Design a performance optimization service that analyzes ${repos[0].fullName} applications and suggests improvements based on patterns from ${repos[1]?.fullName || 'high-performance projects'}.`,
+    (repos) => `Create an interactive learning platform teaching ${repos[0].language || 'programming'} using real-world projects like ${repos[0].fullName}.`,
+    (repos) => `Build a project scaffolding tool that combines best practices from ${repos[0].fullName}, ${repos[1]?.fullName || 'other frameworks'}, and generates production-ready boilerplate code.`,
+    (repos) => `Develop a browser extension that augments GitHub to show insights from projects like ${repos[0].fullName}, including recommended dependencies and best practices.`,
+    (repos) => `Create a CI/CD optimization platform that learns from high-starred projects like ${repos[0].fullName} to automatically optimize deployment pipelines.`,
+    (repos) => `Build a code review assistant AI trained on the best repositories including ${repos[0].fullName} to provide context-aware suggestions.`,
+    (repos) => `Design a DevOps platform that simplifies deployment for projects using ${repos[0].fullName} and ${repos[1]?.fullName || 'other modern tools'}.`,
+];
+
+const generateProjectIdeas = (repos) => {
+    if (!repos || repos.length < 2) {
+        return [];
+    }
+    
+    ideaCache = [];
+    projectIdeaPrompts.forEach((promptFn) => {
+        ideaCache.push(promptFn(repos));
+    });
+    
+    currentIdeaIndex = 0;
+    return ideaCache;
+};
+
+const displayProjectIdea = () => {
+    const ideaSection = document.getElementById('projectIdeaSection');
+    const ideaDescription = document.getElementById('ideaDescription');
+    const ideaRepositories = document.getElementById('ideaRepositories');
+    
+    if (!ideaCache.length || !ideaSection) return;
+    
+    const idea = ideaCache[currentIdeaIndex];
+    const reposToShow = currentResults.slice(0, 3);
+    
+    ideaDescription.innerHTML = `<strong>Idea ${currentIdeaIndex + 1} of ${ideaCache.length}:</strong><br><br>${idea}`;
+    
+    ideaRepositories.innerHTML = '<strong>Related Repositories:</strong><br><br>' + 
+        reposToShow.map(repo => `
+            <div class="repo-card" onclick="window.open('${repo.url}', '_blank')">
+                <div class="repo-card-title">${escapeHtml(repo.fullName)}</div>
+                <div class="repo-card-description">${escapeHtml(repo.description || 'No description provided')}</div>
+                <div class="repo-card-meta">
+                    <span>⭐ ${repo.stars.toLocaleString()}</span>
+                    <span>🍴 ${repo.forks.toLocaleString()}</span>
+                    <span>${repo.language || 'Unknown'}</span>
+                </div>
+            </div>
+        `).join('');
+    
+    ideaSection.style.display = 'block';
+};
+
+const moveToNextIdea = () => {
+    currentIdeaIndex = (currentIdeaIndex + 1) % ideaCache.length;
+    displayProjectIdea();
+};
+
+const searchProductHunt = () => {
+    if (!ideaCache.length) return;
+    
+    const idea = ideaCache[currentIdeaIndex];
+    const keywords = idea.split(' ').slice(0, 5).join(' ');
+    const searchUrl = `https://www.producthunt.com/search?q=${encodeURIComponent(keywords)}`;
+    window.open(searchUrl, '_blank', 'noopener,noreferrer');
+};
+
+const generateIdeaButton = () => {
+    if (currentResults.length < 2) {
+        alert('Please have at least 2 search results to generate project ideas.');
+        return;
+    }
+    
+    generateProjectIdeas(currentResults);
+    displayProjectIdea();
+};
+
+// Add event listeners for idea generation
+const nextIdeaBtn = document.getElementById('nextIdeaBtn');
+const searchProductHuntBtn = document.getElementById('searchProductHuntBtn');
+const closeIdeaBtn = document.getElementById('closeIdeaBtn');
+
+if (nextIdeaBtn) {
+    nextIdeaBtn.addEventListener('click', moveToNextIdea);
+}
+
+if (searchProductHuntBtn) {
+    searchProductHuntBtn.addEventListener('click', searchProductHunt);
+}
+
+if (closeIdeaBtn) {
+    closeIdeaBtn.addEventListener('click', () => {
+        document.getElementById('projectIdeaSection').style.display = 'none';
     });
 }
 
