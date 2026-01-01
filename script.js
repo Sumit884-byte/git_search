@@ -5,6 +5,9 @@ const tokenInput = document.getElementById('tokenInput');
 const tokenToggle = document.getElementById('tokenToggle');
 const tokenSave = document.getElementById('tokenSave');
 const tokenClear = document.getElementById('tokenClear');
+const geminiInput = document.getElementById('geminiInput');
+const geminiToggle = document.getElementById('geminiToggle');
+const geminiClear = document.getElementById('geminiClear');
 const tokenStatus = document.querySelector('.token-status');
 const prioritizeNewToggle = document.getElementById('prioritizeNewToggle');
 const themeToggle = document.getElementById('themeToggle');
@@ -18,18 +21,21 @@ const techStackInputContainer = document.getElementById('techStackInputContainer
 
 
 const API_ENDPOINT = 'https://api.github.com/search/repositories';
+const GEMINI_API_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
 const SEARCH_PER_PAGE = 20;
 const MAX_PAGES = 3;
 const MAX_RESULTS = 50;
 const DEBOUNCE_DELAY = 400;
 const MIN_KEYWORD_LENGTH = 2;
 const TOKEN_STORAGE_KEY = 'github:token';
+const GEMINI_STORAGE_KEY = 'gemini:apikey';
 const VECTOR_SEARCH_KEY = 'github:vectorSearch';
 const envToken = (typeof window !== 'undefined' && window.GITHUB_TOKEN) ? window.GITHUB_TOKEN : '';
 
 let debounceTimer = null;
 let activeController = null;
 let cachedToken = '';
+let cachedGeminiKey = '';
 let tokenStatusTimer = null;
 let tokenStorageErrored = false;
 
@@ -985,6 +991,56 @@ const initializeTokenControls = () => {
         });
     }
 
+    // Gemini API Key Handlers
+    if (geminiInput) {
+        geminiInput.addEventListener('blur', () => {
+            if (geminiInput.value.trim()) {
+                try {
+                    localStorage.setItem(GEMINI_STORAGE_KEY, geminiInput.value.trim());
+                    cachedGeminiKey = geminiInput.value.trim();
+                } catch (e) {
+                    console.warn('Could not save Gemini API key to localStorage');
+                }
+            }
+        });
+
+        geminiInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                geminiInput.blur();
+            }
+        });
+    }
+
+    if (geminiToggle && geminiInput) {
+        geminiToggle.addEventListener('click', () => {
+            geminiInput.type = geminiInput.type === 'password' ? 'text' : 'password';
+        });
+    }
+
+    if (geminiClear) {
+        geminiClear.addEventListener('click', () => {
+            try {
+                localStorage.removeItem(GEMINI_STORAGE_KEY);
+                geminiInput.value = '';
+                cachedGeminiKey = '';
+            } catch (e) {
+                console.warn('Could not clear Gemini API key');
+            }
+        });
+    }
+
+    // Load saved Gemini key
+    try {
+        const savedGeminiKey = localStorage.getItem(GEMINI_STORAGE_KEY);
+        if (savedGeminiKey && geminiInput) {
+            geminiInput.value = savedGeminiKey;
+            cachedGeminiKey = savedGeminiKey;
+        }
+    } catch (e) {
+        console.warn('Could not load Gemini API key');
+    }
+
     syncTokenControls();
     updateTokenVisibility();
 };
@@ -1130,13 +1186,81 @@ const generateProjectIdeas = (repos) => {
         return [];
     }
     
-    ideaCache = [];
-    projectIdeaPrompts.forEach((promptFn) => {
-        ideaCache.push(promptFn(repos));
-    });
+    // Use Gemini if API key is available, otherwise use templates
+    if (cachedGeminiKey) {
+        generateGeminiIdeas(repos);
+    } else {
+        ideaCache = [];
+        projectIdeaPrompts.forEach((promptFn) => {
+            ideaCache.push(promptFn(repos));
+        });
+        currentIdeaIndex = 0;
+        displayProjectIdea();
+    }
+};
+
+const generateGeminiIdeas = async (repos) => {
+    const ideaSection = document.getElementById('projectIdeaSection');
+    const ideaDescription = document.getElementById('ideaDescription');
     
-    currentIdeaIndex = 0;
-    return ideaCache;
+    if (!ideaDescription) return;
+    
+    ideaDescription.innerHTML = '<span style="opacity: 0.6;">🤖 Generating ideas with Gemini...</span>';
+    
+    const repoList = repos.slice(0, 5).map(r => `${r.fullName} (${r.language || 'Unknown'}, ${r.stars} stars)`).join(', ');
+    
+    const prompt = `Based on these GitHub repositories: ${repoList}
+    
+Generate 5 unique, creative, and innovative project ideas that could be built by combining or using these repositories as inspiration. Each idea should:
+1. Be practical and buildable
+2. Have a clear market or user base
+3. Leverage the strengths of the listed repositories
+4. Be concise (2-3 sentences max)
+
+Format each idea as:
+Idea X: [Title] - [Description]`;
+
+    try {
+        const response = await fetch(`${GEMINI_API_ENDPOINT}?key=${cachedGeminiKey}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                contents: [{
+                    parts: [{
+                        text: prompt
+                    }]
+                }]
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error(`API error: ${response.status}`);
+        }
+
+        const data = await response.json();
+        const ideaText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        
+        // Parse ideas from response
+        ideaCache = ideaText.split('\n').filter(line => line.trim().startsWith('Idea')).map(line => line.replace(/^Idea \d+:\s*/, ''));
+        
+        if (ideaCache.length === 0) {
+            ideaCache = ['Unable to generate ideas. Please try again.'];
+        }
+        
+        currentIdeaIndex = 0;
+        displayProjectIdea();
+    } catch (error) {
+        console.error('Gemini API error:', error);
+        // Fall back to template ideas
+        ideaCache = [];
+        projectIdeaPrompts.forEach((promptFn) => {
+            ideaCache.push(promptFn(repos));
+        });
+        currentIdeaIndex = 0;
+        displayProjectIdea();
+    }
 };
 
 const displayProjectIdea = () => {

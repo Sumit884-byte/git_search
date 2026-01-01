@@ -49,27 +49,35 @@
                     </span>
                 </div>
                 <div id="tokenSection" class="token-field">
-                    <label class="token-label" for="tokenInput">
-                        <i data-lucide="key"
-                            style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 4px;"></i>
-                        GitHub Access Token (Optional)
-                    </label>
                     <div class="token-input-wrapper">
-                        <input type="password" id="tokenInput" placeholder="ghp_..." autocomplete="off"
-                            spellcheck="false">
-                        <button type="button" id="tokenToggle" aria-label="Show token" class="token-toggle">
-                            <i data-lucide="eye" class="icon-eye"></i>
-                            <i data-lucide="eye-off" class="icon-eye-off"></i>
-                        </button>
-                        <button type="button" id="tokenClear" class="token-clear" title="Remove stored token">
-                            <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
-                            Clear
-                        </button>
+                        <div class="token-row">
+                            <div class="token-input-group">
+                                <input type="password" id="tokenInput" placeholder="GitHub token (ghp_...)" autocomplete="off"
+                                    spellcheck="false" title="GitHub Access Token">
+                                <button type="button" id="tokenToggle" aria-label="Show token" class="token-toggle" title="Toggle visibility">
+                                    <i data-lucide="eye" class="icon-eye"></i>
+                                    <i data-lucide="eye-off" class="icon-eye-off"></i>
+                                </button>
+                                <button type="button" id="tokenClear" class="token-clear" title="Remove stored token">
+                                    <i data-lucide="trash-2"></i>
+                                </button>
+                            </div>
+                            <div class="token-input-group">
+                                <input type="password" id="geminiInput" placeholder="Gemini API key" autocomplete="off"
+                                    spellcheck="false" title="Google Gemini API Key">
+                                <button type="button" id="geminiToggle" aria-label="Show Gemini key" class="token-toggle" title="Toggle visibility">
+                                    <i data-lucide="eye" class="icon-eye"></i>
+                                    <i data-lucide="eye-off" class="icon-eye-off"></i>
+                                </button>
+                                <button type="button" id="geminiClear" class="token-clear" title="Remove stored key">
+                                    <i data-lucide="trash-2"></i>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                     <p class="token-hint">
-                        <i data-lucide="info"
-                            style="width: 12px; height: 12px; display: inline-block; vertical-align: middle; margin-right: 4px;"></i>
-                        Stored locally in <code>localStorage</code> only. Helps avoid rate limits.
+                        <i data-lucide="info" style="width: 12px; height: 12px;"></i>
+                        Stored locally. GitHub helps with API limits, Gemini for smart ideas.
                         <span class="token-status" aria-live="polite"></span>
                     </p>
                     <div class="search-options" style="margin-top: 1.5rem; display: grid; gap: 0.75rem;">
