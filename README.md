@@ -10,10 +10,11 @@
 - **⚡ Hybrid Matching**: Combines vector similarity with multi-keyword scoring for highly relevant results.
 - **🛠️ Tech Stack Filtering**: Filter results by specific languages or technologies (React, Python, Go, etc.) with strict prioritization.
 - **📅 Recency Prioritization**: Toggle "Prioritize New" to see the latest updated projects first.
-- **💡 Project Idea Generator**: Generates creative project ideas using your search results as inspiration. Features multiple unique ideas and Next button to cycle through them.
-- **🔍 Product Hunt Integration**: Search Project Hunt directly from the app to discover similar products and validate your ideas.
+- **💡 AI Project Idea Generator**: Powered by Google Gemini 2.0 Flash AI. Generates creative project ideas using your search results. Falls back to template ideas if no API key provided.
+- **🔍 Product Hunt Integration**: Search Product Hunt directly to validate and discover similar products.
+- **🤖 Gemini API Support**: Optional Google Gemini API key for intelligent idea generation based on your search results.
 - **🎨 Premium UI**: A glassmorphism-inspired interface with fluid animations, interactive hover states, and a dedicated Dark Mode.
-- **🔒 Secure Token Management**: Optional GitHub Access Token support with auto-saving to `localStorage` to bypass API rate limits.
+- **🔒 Secure Token Management**: Icon-only design for GitHub Access Token and Gemini API Key. Auto-saved to `localStorage` for convenience.
 - **📱 Mobile Optimized**: Completely responsive design that adapts from high-end monitors to smartphones.
 
 ## 🚀 Getting Started
@@ -21,7 +22,8 @@
 ### Prerequisites
 
 - A modern web browser.
-- (Optional) A [GitHub Personal Access Token](https://github.com/settings/tokens) to increase rate limits.
+- (Optional) A [GitHub Personal Access Token](https://github.com/settings/tokens) to increase API rate limits.
+- (Optional) A [Google Gemini API Key](https://aistudio.google.com/app/apikey) for AI-powered project idea generation.
 
 ### Installation
 
@@ -48,7 +50,7 @@
 ## 🛠️ Tech Stack
 
 - **Core**: Vanilla JavaScript (ES6+), HTML5, CSS3
-- **AI/ML**: [TensorFlow.js](https://www.tensorflow.org/js)
+- **AI/ML**: [TensorFlow.js](https://www.tensorflow.org/js) & [Google Gemini 2.0 Flash](https://ai.google.dev/)
 - **Model**: [Universal Sentence Encoder](https://github.com/tensorflow/tfjs-models/tree/master/universal-sentence-encoder)
 - **Icons**: [Lucide Icons](https://lucide.dev/)
 - **Icons (Dev)**: [Simple Icons](https://simpleicons.org/) for tech stack badges.
@@ -61,16 +63,23 @@ The engine uses a tiered sorting system to ensure the most relevant results appe
 
 After searching and finding relevant repositories, you can generate AI-powered project ideas:
 
-1. **Generate Ideas**: Click the "Generate Project Ideas" button when you have at least 2 search results
-2. **Explore Ideas**: Each idea is inspired by the repositories you found, combining them in creative ways
-3. **Navigate Ideas**: Use the "Next Idea" button to cycle through multiple unique project concepts
-4. **Validate on Product Hunt**: Click "Search on Product Hunt" to verify if similar products exist and research the market
+1. **Generate Ideas**: Click the "💡 Generate Project Ideas" button when you have at least 2 search results
+2. **AI-Powered (Optional)**: If you provide a Gemini API key, ideas are generated using Google Gemini 2.0 Flash AI for intelligent, contextual suggestions
+3. **Template Fallback**: Without a Gemini key, the app uses 12 unique idea templates for creative combinations
+4. **Explore Ideas**: Use the "Next Idea" button to cycle through multiple concepts
+5. **Validate on Product Hunt**: Click "Search on Product Hunt" to research market viability
 
-**How Ideas Are Generated:**
-- Ideas combine multiple repositories to suggest innovative product concepts
-- Each idea includes 3 related repositories as inspiration
-- 12 unique idea templates ensure diverse suggestions (platforms, tools, AI assistants, etc.)
-- Perfect for brainstorming startup ideas or hobby projects
+**Gemini AI Mode:**
+- Provides context-aware, AI-generated project ideas
+- Analyzes actual repository features and capabilities
+- Generates 5+ unique ideas per search
+- Requires [Google Gemini API Key](https://aistudio.google.com/app/apikey)
+
+**Template Mode (No API Key):**
+- 12 diverse idea templates
+- Combines repositories creatively
+- Works offline
+- Includes platform concepts, tools, AI assistants, and more
 
 ### ⚖️ Sorting & Conflict Resolution
 
