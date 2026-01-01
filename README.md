@@ -2,7 +2,7 @@
 
 **Repo Radar** is a premium, high-performance GitHub repository search engine that combines **Semantic Vector Search** with traditional keyword matching. It helps you discover tools, frameworks, and APIs with human-like understanding of your intent.
 
-![Repo Radar Background](https://images.unsplash.com/photo-1618401471353-b98aadebc25a?q=80&w=2000&auto=format&fit=crop)
+![Repo Radar Background](https://plus.unsplash.com/premium_photo-1676637656166-cb7b3a43b81a?q=80&w=1032&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D)
 
 ## ✨ Features
 
